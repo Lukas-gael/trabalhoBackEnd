@@ -1,0 +1,63 @@
+package com.baozistore.controller;
+
+import com.baozistore.model.Pedido;
+import com.baozistore.repository.PedidoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/pedidos")
+public class PedidoController {
+
+    @Autowired
+    private PedidoRepository pedidoRepository;
+
+    // POST /pedidos - criar pedido
+    @PostMapping
+    public ResponseEntity<Pedido> criar(@RequestBody Pedido pedido) {
+        Pedido salvo = pedidoRepository.save(pedido);
+        return ResponseEntity.status(HttpStatus.CREATED).body(salvo);
+    }
+
+    // GET /pedidos - listar todos
+    @GetMapping
+    public ResponseEntity<List<Pedido>> listarTodos() {
+        return ResponseEntity.ok(pedidoRepository.findAll());
+    }
+
+    // GET /pedidos/{id} - consultar por id
+    @GetMapping("/{id}")
+    public ResponseEntity<Pedido> buscarPorId(@PathVariable Long id) {
+        return pedidoRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // PUT /pedidos/{id} - atualizar (opcional)
+    @PutMapping("/{id}")
+    public ResponseEntity<Pedido> atualizar(@PathVariable Long id, @RequestBody Pedido pedidoAtualizado) {
+        return pedidoRepository.findById(id)
+                .map(pedido -> {
+                    pedido.setClienteId(pedidoAtualizado.getClienteId());
+                    pedido.setProdutoId(pedidoAtualizado.getProdutoId());
+                    pedido.setQuantidade(pedidoAtualizado.getQuantidade());
+                    Pedido salvo = pedidoRepository.save(pedido);
+                    return ResponseEntity.ok(salvo);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // DELETE /pedidos/{id} - apagar
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> apagar(@PathVariable Long id) {
+        if (!pedidoRepository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        pedidoRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+}
